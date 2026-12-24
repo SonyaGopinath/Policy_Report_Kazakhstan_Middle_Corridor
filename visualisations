@@ -1,0 +1,90 @@
+from pathlib import Path
+
+OUT = Path(__file__).parent
+GREY, DARK, BLUE, LIGHT, CORAL = "#878787", "#2C2C2C", "#185FA5", "#85B7EB", "#D85A30"
+RATING = {"High": ("#FCEBEB", "#A32D2D", "#791F1F"),
+          "Exposed": ("#FCEBEB", "#A32D2D", "#791F1F"),
+          "Medium": ("#FAEEDA", "#854F0B", "#633806"),
+          "Low": ("#EAF3DE", "#3B6D11", "#27500A")}
+
+def text(x, y, s, size=12, anchor="start", weight=400, fill="#555555"):
+    return (f'<text x="{x}" y="{y}" font-size="{size}" text-anchor="{anchor}" '
+            f'font-weight="{weight}" fill="{fill}">{s}</text>')
+
+def bold(x, y, s, anchor="middle", fill=DARK):
+    return text(x, y, s, 14, anchor, 600, fill)
+
+def rect(x, y, w, h, fill, stroke="none", extra=""):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{stroke}" {extra}/>'
+
+def path(d, colour=GREY, width=2.5, dash=""):
+    extra = f' stroke-dasharray="{dash}"' if dash else ""
+    return f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="{width}"{extra}/>'
+
+def dot(x, y, r=5, fill="#D1D1D1", stroke="#5E5E5E"):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" stroke="{stroke}"/>'
+
+def save(name, height, parts):
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="680" height="{height}" '
+           f'viewBox="0 0 680 {height}" font-family="Arial, sans-serif">'
+           + rect(0, 0, 680, height, "white") + "".join(parts) + "</svg>")
+    (OUT / name).write_text(svg, encoding="utf-8")
+
+# Figure 1: container demand
+p = [text(40, 24, "Containers, TEU"), path("M90 300H590", width=1)]
+p += [rect(130, 238, 90, 62, BLUE), rect(295, 224, 90, 76, LIGHT),
+      rect(460, 60, 90, 240, "none", BLUE, 'stroke-width="2" stroke-dasharray="6 4"')]
+for x, top, value, label in [(175, 228, "77,000", "2025 actual"),
+                             (340, 214, "95,000", "2026 expected"),
+                             (505, 50, "300,000", "2029 target")]:
+    p += [bold(x, top, value), text(x, 322, label, anchor="middle")]
+save("figure1_demand.svg", 345, p)
+
+# Figure 2: rail schematic
+p = [path("M606 191L560 132L458 123L365 101L257 126L233 101L161 191"),
+     path("M516 263L464 252L458 123"),
+     path("M464 252L396 299L329 207L257 126"),
+     path("M571 94L560 132"),
+     path("M609 140L571 94", dash="5 4"),
+     path("M96 250L103 267"),
+     path("M570 231L516 263", CORAL, 5),
+     path("M161 191L96 250", CORAL, 5),
+     path("M96 250L75 368", "#378ADD", 2.5, "3 5")]
+for x, y in [(606,191), (570,231), (516,263), (560,132), (458,123), (464,252), (365,101),
+             (257,126), (233,101), (161,191), (329,207), (396,299), (571,94), (609,140), (75,368)]:
+    p.append(dot(x, y))
+p += [dot(96, 250, 8, "#FAECE7", "#993C1D"), dot(103, 267, 8, "#FAECE7", "#993C1D")]
+for x, y, s, a in [(614,195,"Dostyk","start"), (580,235,"Altynkol","start"),
+                   (516,285,"Almaty","middle"), (550,152,"Aktogay","end"),
+                   (450,145,"Moiynty","end"), (474,250,"Shu","start"),
+                   (365,83,"Zhezkazgan","middle"), (257,148,"Saksaulskaya","middle"),
+                   (233,83,"Shalkar","middle"), (150,182,"Beineu","end"),
+                   (339,204,"Kyzylorda","start"), (396,320,"Shymkent","middle"),
+                   (571,78,"Ayagoz","middle"), (618,132,"Bakhty","start"),
+                   (87,372,"Baku / Alat","start"), (96,320,"Caspian crossing","start")]:
+    p.append(text(x, y, s, anchor=a))
+p += [bold(84, 246, "Aktau", "end"), bold(117, 272, "Kuryk", "start"),
+      path("M40 412H72", CORAL, 5), text(80, 416, "Main chokepoint"),
+      path("M270 412H302"), text(310, 416, "Rail"),
+      path("M360 412H392", dash="5 4"), text(400, 416, "Planned")]
+save("figure2_corridor.svg", 440, p)
+
+# Figure 3: hazard heatmap
+p = []
+for i, head in enumerate(["River flood", "Extreme heat", "Water scarcity", "Caspian level"]):
+    p.append(bold(290 + i * 100, 36, head))
+rows = [("Mangystau", "Ports and ferry", ["Low", "Medium", "Low", "Exposed"]),
+        ("Aktobe", "Western junction", ["High", "Medium", "Low"]),
+        ("Kyzylorda", "Southern line", ["High", "Medium", "High"]),
+        ("Ulytau", "Central line", ["Low", "Medium", "Low"]),
+        ("Karagandy", "Central line", ["Low", "Medium", "Medium"]),
+        ("Almaty and Jetisu", "China crossings", ["High", "Medium", "Medium"])]
+for r, (region, role, ratings) in enumerate(rows):
+    y = 56 + r * 52
+    p += [bold(40, y + 19, region, "start"), text(40, y + 37, role)]
+    for c, rating in enumerate(ratings):
+        fill, stroke, ink = RATING[rating]
+        x = 242 + c * 100
+        p += [rect(x, y, 96, 46, fill, stroke, 'rx="4"'), bold(x + 48, y + 28, rating, fill=ink)]
+save("figure3_hazards.svg", 380, p)
+print("Saved 3 figures to", OUT)
